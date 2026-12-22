@@ -1,0 +1,97 @@
+<!DOCTYPE html>
+<html lang="pt-BR">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
+<!-- O app só pode falar com ele mesmo: nada do que você guarda sai daqui -->
+<meta http-equiv="Content-Security-Policy" content="default-src 'none';script-src 'self';style-src 'self' 'unsafe-inline';font-src 'self';img-src 'self' blob:;connect-src 'self';manifest-src 'self';worker-src 'self';base-uri 'none';form-action 'none'">
+<meta name="robots" content="noindex">
+<meta name="referrer" content="no-referrer">
+<title>Minha leitura</title>
+<meta name="theme-color" content="#f8f1d6">
+<link rel="manifest" href="app.webmanifest">
+<link rel="icon" href="icone-192.png">
+<link rel="apple-touch-icon" href="icone-180.png">
+<meta name="apple-mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-title" content="Leitura">
+<link rel="stylesheet" href="estilo.css">
+</head>
+<body>
+<section id="comeco" hidden>
+  <h1 tabindex="-1">Instale antes de começar</h1>
+  <p>No iPhone, o que você guarda no Safari não passa para o app instalado. Por isso, instale primeiro:</p>
+  <ol><li>Toque no botão Compartilhar do Safari.</li><li>Escolha Adicionar à Tela de Início.</li><li>Abra o app pelo ícone novo.</li></ol>
+  <button class="link" id="semInstalar" type="button">Usar no Safari mesmo assim</button>
+</section>
+
+<main id="leitura" hidden>
+<section class="obra" aria-labelledby="titulo">
+  <div class="topo"><a class="link botao" href="#estante">Estante</a><button class="link luz" type="button"></button></div>
+  <label class="capa"><span><b id="capaTitulo"></b><small>Toque para pôr a foto da capa</small></span><img id="capaFoto" alt="" hidden><input type="file" id="capaArquivo" accept="image/*" aria-label="Escolher a foto da capa"></label>
+  <h1 id="titulo" tabindex="-1"></h1>
+  <p class="autora" id="autora"></p>
+  <svg id="miolo" viewBox="0 0 320 84" role="img" aria-label=""></svg>
+  <p class="onde" id="onde"></p>
+  <p class="quando" id="quando"></p>
+  <div class="acoes">
+    <button class="cheio" id="abrirPagina" type="button">Parei na página…</button>
+    <button class="vazado" id="abrirTrecho" type="button">Guardar trecho</button>
+  </div>
+</section>
+<div class="lado">
+<section class="guardados" aria-labelledby="tt">
+  <header><h2 id="tt">Trechos</h2><button class="link" id="baixar" type="button" hidden>Salvar em .txt</button></header>
+  <p class="vazio" id="semTrecho">Os trechos que você guardar aparecem aqui.</p>
+  <ul id="lista"></ul>
+  <button class="link" id="verTodos" type="button" hidden></button>
+</section>
+<details class="sinopse"><summary>Sobre o livro</summary><p id="sinopse"></p><button class="link" id="editarLivro" type="button">Editar livro</button></details>
+</div>
+</main>
+
+<section id="estante" hidden>
+  <div class="topo"><a class="link botao" id="voltar" href="#">Voltar ao livro</a><button class="link luz" type="button"></button></div>
+  <h1 tabindex="-1">Estante</h1>
+  <p class="vazio" id="semLivro">Comece pelo livro que você está lendo agora.</p>
+  <ul id="livros"></ul>
+  <button class="cheio" id="novoLivro" type="button">Adicionar livro</button>
+  <section class="copia" aria-labelledby="tc">
+    <h2 id="tc">Cópia de segurança</h2>
+    <p id="ultimaCopia"></p>
+    <div><button class="link" id="guardarCopia" type="button">Guardar cópia</button><button class="link" id="trazerCopia" type="button">Trazer uma cópia</button></div>
+    <input type="file" id="arquivoCopia" accept=".json,application/json" hidden>
+  </section>
+  <p class="lema">Sem internet. Sem conta. Só sua biblioteca.</p>
+</section>
+
+<dialog id="dPagina" aria-labelledby="dp"><form id="fPagina" novalidate>
+  <h2 id="dp">Em que página você parou?</h2>
+  <label for="numPagina"><small>Página</small><input id="numPagina" type="text" inputmode="numeric" pattern="[0-9]*" maxlength="5" autocomplete="off"></label>
+  <p class="erro" role="alert"></p>
+  <div class="linha"><button type="button" class="link" data-fechar>Cancelar</button><button class="cheio">Salvar página</button></div>
+</form></dialog>
+<dialog id="dTrecho" aria-labelledby="dt"><form id="fTrecho" novalidate>
+  <h2 id="dt">Guardar trecho</h2>
+  <label for="txTrecho">Trecho<small id="dica" hidden>Para não digitar: toque no campo vazio, escolha Escanear Texto e aponte para a página.</small><textarea id="txTrecho" rows="5" maxlength="20000"></textarea></label>
+  <label for="txPagina">Página<input id="txPagina" type="text" inputmode="numeric" pattern="[0-9]*" maxlength="5" autocomplete="off"></label>
+  <label for="txNota">O que pensei<small>Opcional</small><textarea id="txNota" rows="2" maxlength="5000"></textarea></label>
+  <p class="erro" role="alert"></p>
+  <div class="linha"><button type="button" class="link" data-fechar>Cancelar</button><button class="cheio">Salvar trecho</button></div>
+  <button type="button" class="link" id="apagarTrecho" hidden>Apagar este trecho</button>
+</form></dialog>
+<dialog id="dLivro" aria-labelledby="dl"><form id="fLivro" novalidate>
+  <h2 id="dl">Adicionar livro</h2>
+  <label for="lvTitulo">Título<input id="lvTitulo" type="text" maxlength="300" autocomplete="off"></label>
+  <label for="lvAutor">Autor ou autora<input id="lvAutor" type="text" maxlength="200" autocomplete="off"></label>
+  <label for="lvTotal">Total de páginas<input id="lvTotal" type="text" inputmode="numeric" pattern="[0-9]*" maxlength="5" autocomplete="off"></label>
+  <label for="lvSinopse">Sinopse<small>Opcional</small><textarea id="lvSinopse" rows="3" maxlength="5000"></textarea></label>
+  <p class="erro" role="alert"></p>
+  <div class="linha"><button type="button" class="link" data-fechar>Cancelar</button><button class="cheio">Salvar livro</button></div>
+  <button type="button" class="link" id="apagarLivro" hidden>Apagar este livro e os trechos dele</button>
+</form></dialog>
+<div id="aviso" role="status" hidden><span></span><button type="button" hidden></button></div>
+<noscript>Este app precisa de JavaScript ligado.</noscript>
+<script src="dados.js"></script>
+<script src="app.js"></script>
+</body>
+</html>
