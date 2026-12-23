@@ -7,8 +7,8 @@ const Dados=(()=>{
   const pedir=r=>new Promise((ok,ruim)=>{r.onsuccess=()=>ok(r.result);r.onerror=()=>ruim(r.error)});
   async function abrir(){
     if(!banco){
-      const r=indexedDB.open('minha-leitura',1);
-      r.onupgradeneeded=()=>r.result.createObjectStore('itens',{keyPath:'id'});
+      const r=indexedDB.open('minha-leitura',2);
+      r.onupgradeneeded=()=>{for(const [n,k] of [['itens',{keyPath:'id'}],['arquivos',undefined]])if(!r.result.objectStoreNames.contains(n))r.result.createObjectStore(n,k)};
       banco=await pedir(r);
       banco.onclose=()=>{banco=null};banco.onversionchange=()=>{banco.close();banco=null}
     }
@@ -16,6 +16,12 @@ const Dados=(()=>{
   async function carregar(){
     const todos=await pedir((await abrir()).transaction('itens').objectStore('itens').getAll());
     itens.clear();todos.forEach(i=>itens.set(i.id,i))}
+  /* Os EPUBs ficam à parte: são grandes e só abrem quando o livro é lido */
+  const comArquivos=async(modo,f)=>f((await abrir()).transaction('arquivos',modo).objectStore('arquivos'));
+  const guardarArquivo=async(id,bytes)=>{const tx=(await abrir()).transaction('arquivos','readwrite');tx.objectStore('arquivos').put(bytes,id);await new Promise((ok,ruim)=>{tx.oncomplete=ok;tx.onabort=tx.onerror=()=>ruim(tx.error||Error('gravação'))})};
+  const lerArquivo=id=>comArquivos('readonly',a=>pedir(a.get(id)));
+  const idsArquivos=()=>comArquivos('readonly',a=>pedir(a.getAllKeys()));
+  const tirarArquivo=id=>comArquivos('readwrite',a=>pedir(a.delete(id)));
   /* Ou grava tudo, ou nada. A memória só muda depois de gravado. */
   async function gravar(lista){
     const tx=(await abrir()).transaction('itens','readwrite');
@@ -36,14 +42,15 @@ const Dados=(()=>{
   const texto=(v,n)=>typeof v==='string'?v.slice(0,n):'';
   const inteiro=(v,max)=>Number.isInteger(v)&&v>=0&&v<=max?v:0;
   const hora=v=>inteiro(v,Date.now()+864e5);
+  const lugar=v=>typeof v==='string'&&/^epubcfi\([^<>"]{1,1500}\)$/.test(v)?v:'';
   function limpar(i){
     if(!i||typeof i.id!=='string'||!/^[\w-]{1,80}$/.test(i.id)||!['livro','trecho','capa'].includes(i.tipo))return null;
     const b={id:i.id,tipo:i.tipo,mudou:hora(i.mudou),apagado:i.apagado===true};
     if(b.apagado)return b;
     if(i.tipo==='livro'){const total=inteiro(i.total,99999);if(!texto(i.titulo,300).trim()||!total)return null;
-      return{...b,titulo:texto(i.titulo,300),autora:texto(i.autora,200),sinopse:texto(i.sinopse,5000),total,pagina:Math.min(total,inteiro(i.pagina,99999)),aberto:hora(i.aberto),lido:hora(i.lido),criado:hora(i.criado)}}
+      return{...b,titulo:texto(i.titulo,300),autora:texto(i.autora,200),sinopse:texto(i.sinopse,5000),total,pagina:Math.min(total,inteiro(i.pagina,99999)),aberto:hora(i.aberto),lido:hora(i.lido),criado:hora(i.criado),epub:i.epub===true,cfi:lugar(i.cfi)}}
     if(i.tipo==='trecho'){if(!texto(i.texto,20000)||typeof i.livro!=='string')return null;
-      return{...b,livro:texto(i.livro,80),texto:texto(i.texto,20000),nota:texto(i.nota,5000),pagina:inteiro(i.pagina,99999)||null,criado:hora(i.criado)}}
+      return{...b,livro:texto(i.livro,80),texto:texto(i.texto,20000),nota:texto(i.nota,5000),pagina:inteiro(i.pagina,99999)||null,cfi:lugar(i.cfi),criado:hora(i.criado)}}
     try{const bytes=typeof i.bytes==='string'?deTexto(i.bytes):null;return bytes&&bytes.byteLength<4e6?{...b,bytes}:null}catch{return null}}
   async function juntar(json){
     let c;try{c=JSON.parse(json)}catch{}
@@ -54,5 +61,5 @@ const Dados=(()=>{
     if(novos.size)await gravar([...novos.values()]);
     return novos.size}
   const novoId=()=>crypto.randomUUID?crypto.randomUUID():Date.now().toString(36)+'-'+Math.random().toString(36).slice(2);
-  return{carregar,salvar,apagar,vivos,ver,exportar,juntar,novoId}
+  return{guardarArquivo,lerArquivo,idsArquivos,tirarArquivo,carregar,salvar,apagar,vivos,ver,exportar,juntar,novoId}
 })();
