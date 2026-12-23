@@ -3920,6 +3920,7 @@ ${doc.querySelector("parsererror").innerText}`);
   var entrada_exports = {};
   __export(entrada_exports, {
     Overlayer: () => Overlayer,
+    abrirZip: () => abrirZip,
     makeBook: () => makeBook
   });
 
@@ -4797,6 +4798,7 @@ ${doc.querySelector("parsererror").innerText}`);
   customElements.define("foliate-view", View2);
 
   // entrada.js
+  init_zip();
   var juntar = (it2, f2, r2, p2) => {
     let i2 = 0;
     for (const x2 of it2) p2(r2, f2(x2, i2++), x2);
@@ -4804,5 +4806,10 @@ ${doc.querySelector("parsererror").innerText}`);
   };
   Object.groupBy ??= (it2, f2) => juntar(it2, f2, /* @__PURE__ */ Object.create(null), (r2, k2, x2) => (r2[k2] ??= []).push(x2));
   Map.groupBy ??= (it2, f2) => juntar(it2, f2, /* @__PURE__ */ new Map(), (r2, k2, x2) => r2.has(k2) ? r2.get(k2).push(x2) : r2.set(k2, [x2]));
+  async function abrirZip(blob) {
+    w({ useWebWorkers: false });
+    const itens = (await new Et(new Ge(blob)).getEntries()).filter((e2) => !e2.directory);
+    return itens.map((e2) => ({ nome: e2.filename, tam: e2.uncompressedSize, segredo: e2.encrypted, blob: (t2) => e2.getData(new Je(t2)), texto: () => e2.getData(new Qe()) }));
+  }
   return __toCommonJS(entrada_exports);
 })();

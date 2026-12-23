@@ -164,3 +164,25 @@ fieldset input{position:absolute;opacity:0;width:1px!important;min-height:0!impo
 #txCodigo{font:14px/1.4 ui-monospace,monospace;overflow-wrap:anywhere}
 #sincDiz{overflow-wrap:anywhere}
 .passos a{color:inherit;font-weight:700}
+/* PDF e quadrinhos */
+.pv{position:relative;width:100%;height:100%;overflow:hidden;touch-action:none;-webkit-tap-highlight-color:transparent}
+.pv-mesa{position:absolute;left:0;top:0;display:flex;transform-origin:0 0;will-change:transform}
+.pv-pag{position:relative;flex:none}
+.pv-pag>img,.pv-pdf,.pv-pdf>canvas{display:block;width:100%;height:100%}
+.pv-cbz{user-select:none;-webkit-user-select:none;-webkit-touch-callout:none}
+.pv-cbz img{pointer-events:none}
+.pv-falha{display:grid;place-content:center;width:100%;height:100%;padding:24px;text-align:center;box-shadow:inset 0 0 0 1px currentColor}
+.pv-pdf{position:relative;background:#fff}
+.pv-marcas{position:absolute;inset:0;pointer-events:none}
+.pv-marcas i{position:absolute;background:#f06b9d;opacity:.42;mix-blend-mode:multiply;border-radius:2px}
+#leitor[data-papel=polen] .pv-pdf>canvas,#leitor[data-papel=sepia] .pv-pdf>canvas{mix-blend-mode:multiply}
+#leitor[data-papel=polen] .pv-pdf,#leitor[data-papel=sepia] .pv-pdf{background:var(--fp);isolation:isolate}
+#leitor[data-papel=noite] .pv-pdf>canvas{filter:invert(1) hue-rotate(180deg) brightness(.86);mix-blend-mode:screen}
+#leitor[data-papel=noite] .pv-pdf{background:var(--fp);isolation:isolate}
+#leitor[data-papel=noite] .pv-marcas i{mix-blend-mode:normal}
+.textLayer{position:absolute;inset:0;overflow:clip;line-height:1;text-align:initial;transform-origin:0 0;forced-color-adjust:none;-webkit-text-size-adjust:none;text-size-adjust:none}
+.textLayer span,.textLayer br{color:transparent;position:absolute;white-space:pre;cursor:text;transform-origin:0 0}
+.textLayer span.markedContent{top:0;height:0}
+.textLayer ::selection{background:#f06b9d66;color:transparent}
+.hiddenCanvasElement{position:absolute;top:0;left:0;width:0;height:0;display:none}
+.baixo div{flex-wrap:wrap}

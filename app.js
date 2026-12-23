@@ -47,7 +47,7 @@ function pintarLeitura(){
   $('sinopse').textContent=livro.sinopse||'Sem sinopse ainda.';
   desenharMiolo();
   const tem=comArquivo.has(livro.id);$('lerLivro').hidden=!livro.epub;$('abrirPagina').hidden=$('abrirTrecho').hidden=livro.epub===true;
-  $('lerLivro').textContent=!tem?(Sinc.tem(livro.id)?'Baixar do Drive':'Trazer o EPUB para este aparelho'):livro.pagina>=livro.total?'Abrir o livro':livro.cfi?'Continuar lendo':'Começar a ler';
+  $('lerLivro').textContent=!tem?(Sinc.tem(livro.id)?'Baixar do Drive':'Trazer o arquivo para este aparelho'):livro.pagina>=livro.total?'Abrir o livro':livro.cfi||livro.pagina?'Continuar lendo':'Começar a ler';
   $('completar').hidden=!!(u&&livro.sinopse)||completando.has(livro.id);
   const ts=trechosDe(livro.id);
   $('semTrecho').hidden=ts.length>0;$('baixar').hidden=!ts.length;
@@ -74,7 +74,7 @@ function pintarEstante(ls){
     b.onclick=n.onclick=async()=>{try{await Dados.salvar({id:l.id,aberto:Date.now()});todos=false;location.hash=''}catch(er){avisar(motivo(er))}};
     li.append(b,r);return li}));
   const c=Number(lembrar.ler('copia'));
-  $('ultimaCopia').textContent=c?'Última cópia: '+dataCurta(c)+'.':(Sinc.ligado?'':'Seus livros estão só neste aparelho. ')+'Guarde uma cópia de vez em quando, no app Arquivos ou no Drive. Ela leva a estante, as capas e os trechos; os arquivos EPUB você traz de novo.';
+  $('ultimaCopia').textContent=c?'Última cópia: '+dataCurta(c)+'.':(Sinc.ligado?'':'Seus livros estão só neste aparelho. ')+'Guarde uma cópia de vez em quando, no app Arquivos ou no Drive. Ela leva a estante, as capas e os trechos; os arquivos dos livros você traz de novo.';
   $('guardarCopia').disabled=!ls.length;pintarSinc()}
 
 function pintar(){
@@ -106,8 +106,9 @@ $('fPagina').onsubmit=async e=>{e.preventDefault();
 
 /* Trecho: o rascunho sobrevive se o app fechar no meio */
 const campos=['txTrecho','txPagina','txNota'];
-function abrirTrecho(t){editando=t||null;let r=null;if(!t)try{r=JSON.parse(lembrar.ler('rascunho'))}catch{}
-  const v=t?[t.texto,t.pagina||'',t.nota||'']:Array.isArray(r)?r:['',livro.pagina||'',''];campos.forEach((c,i)=>$(c).value=v[i]??'');
+let lugarNovo='';
+function abrirTrecho(t,pagina,lugar){editando=t||null;lugarNovo=t?'':lugar||'';let r=null;if(!t)try{r=JSON.parse(lembrar.ler('rascunho'))}catch{}
+  const v=t?[t.texto,t.pagina||'',t.nota||'']:Array.isArray(r)?r:['',livro.pagina||'',''];campos.forEach((c,i)=>$(c).value=v[i]??'');if(!t&&pagina)$('txPagina').value=pagina;
   $('dt').textContent=t?'Editar trecho':'Guardar trecho';$('apagarTrecho').hidden=!t;$('irAoTrecho').hidden=!(t?.cfi&&comArquivo.has(t.livro)&&!Leitor.aberto);$('dica').hidden=!apple;mostrar($('dTrecho'));if(!t)$('txTrecho').focus()}
 $('abrirTrecho').onclick=()=>abrirTrecho();
 $('fTrecho').oninput=()=>{if(!editando)lembrar.por('rascunho',JSON.stringify(campos.map(c=>$(c).value)))};
@@ -115,7 +116,7 @@ $('fTrecho').onsubmit=async e=>{e.preventDefault();const t=editando;
   if(await enviar(e.target,async()=>{const texto=$('txTrecho').value.trim(),pg=$('txPagina').value.trim();
     if(!texto)throw RangeError('Escreva ou escaneie o trecho primeiro.');
     if(pg&&!(numero(pg)>=0))throw RangeError('A página precisa ser um número.');
-    await Dados.salvar({id:t?.id||Dados.novoId(),tipo:'trecho',livro:t?.livro||livro.id,texto,nota:$('txNota').value.trim(),pagina:pg?Number(pg):null,cfi:t?.cfi||'',criado:t?.criado||Date.now()});
+    await Dados.salvar({id:t?.id||Dados.novoId(),tipo:'trecho',livro:t?.livro||livro.id,texto,nota:$('txNota').value.trim(),pagina:pg?Number(pg):null,cfi:t?.cfi||lugarNovo,criado:t?.criado||Date.now()});
     if(!t)lembrar.por('rascunho',null)})){avisar('Trecho salvo');pedirPermanencia()}};
 async function apagarCom(form,texto,guardados,depois){const er=form.closest('dialog').querySelector('.erro');
   try{await Dados.apagar(...guardados.map(g=>g.id));form.closest('dialog').close();pintar();
@@ -151,7 +152,7 @@ $('opExcluir').onclick=()=>apagarCom($('opExcluir'),'Livro excluído',tudoDe(Dad
 
 /* Livro repetido: avisa antes de adicionar */
 function permitir(novo,menos){const g=Dados.vivos('livro').find(x=>x.id!==menos&&Catalogo.mesmo(novo,x));if(!g)return Promise.resolve(true);
-  $('repetidoDiz').textContent=`“${g.titulo}” já está lá como ${g.epub?'EPUB':'livro físico'}, ${NOMES[estadoDe(g)].toLowerCase()}.`;
+  $('repetidoDiz').textContent=`“${g.titulo}” já está lá como ${g.epub?{epub:'EPUB',pdf:'PDF',cbz:'quadrinho'}[formatoDe(g)]:'livro físico'}, ${NOMES[estadoDe(g)].toLowerCase()}.`;
   return new Promise(ok=>{const d=$('dRepetido');let v=false;$('repSim').onclick=()=>{v=true;d.close()};$('repNao').onclick=()=>d.close();d.onclose=()=>ok(v);d.showModal()})}
 
 /* Busca no catálogo enquanto a pessoa cadastra */
@@ -177,13 +178,14 @@ function completarSozinho(l){if(navigator.onLine&&!lembrar.ler('procurado-'+l.id
 $('completar').onclick=()=>{const id=livro.id;completar(id,true);pintar()};
 
 /* EPUB: o próprio arquivo traz título, autor, capa e sinopse */
-const digital=async b=>'epub-'+[...new Uint8Array(await crypto.subtle.digest('SHA-256',b))].slice(0,16).map(x=>x.toString(16).padStart(2,'0')).join('');
+const digital=async(tipo,b)=>tipo+'-'+[...new Uint8Array(await crypto.subtle.digest('SHA-256',b))].slice(0,16).map(x=>x.toString(16).padStart(2,'0')).join('');
 async function importar(arquivos){let ultimo=null,n=0,recusados=0;const ruins=[];
   for(const f of arquivos){avisar('Importando '+f.name.slice(0,60)+'…');clearTimeout(relogio);
     try{if(f.size>400*1024*1024)throw RangeError('Este arquivo passa de 400 MB.');
-      const bytes=await f.arrayBuffer(),id=await digital(bytes),ja=Dados.ver(id);
+      let bytes=await f.arrayBuffer(),tipo=await Paginas.identificar(bytes);const rar=tipo==='cbr';if(rar)tipo='cbz';
+      const id=await digital(tipo,bytes),ja=Dados.ver(id);if(rar){avisar('Abrindo o CBR…');clearTimeout(relogio);bytes=await Paginas.deRar(bytes)}
       if(ja){await Dados.guardarArquivo(id,bytes);await Dados.salvar({id,aberto:Date.now()})}
-      else{const x=await Leitor.examinar(bytes,f.name);if(!await permitir(x)){recusados++;continue}let capa=null;if(x.capa)try{capa=await reduzir(x.capa)}catch{}
+      else{const x=await Leitor.examinar(tipo,bytes,f.name);if(!await permitir(x)){recusados++;continue}let capa=null;if(x.capa)try{capa=await reduzir(x.capa)}catch{}
         await Dados.guardarArquivo(id,bytes);
         await Dados.salvar({id,tipo:'livro',epub:true,titulo:x.titulo,autora:x.autora,sinopse:x.sinopse,total:x.total,pagina:0,cfi:'',lido:0,criado:Date.now(),aberto:Date.now()},...(capa?[{id:'capa-'+id,tipo:'capa',bytes:capa}]:[]))}
       comArquivo.add(id);ultimo=id;n++}
@@ -191,6 +193,8 @@ async function importar(arquivos){let ultimo=null,n=0,recusados=0;const ruins=[]
   if(ultimo){pedirPermanencia();todos=false;if(location.hash)history.replaceState(null,'',location.pathname);pintar()}
   if(!n&&recusados&&!ruins.length){avisar('Nada foi adicionado');return}
   avisar(ruins.length?ruins[0]:n>1?n+' livros na estante':'Livro na estante')}
+/* No celular, o seletor esconde os tipos que não conhece, como .cbr */
+if(navigator.maxTouchPoints>0)$('arquivoLivro').removeAttribute('accept');
 $('importar').onclick=()=>$('arquivoLivro').click();
 $('arquivoLivro').onchange=e=>{const fs=[...e.target.files];e.target.value='';if(fs.length)importar(fs)};
 async function receber(){if(!new URLSearchParams(location.search).has('chegou'))return;history.replaceState(null,'',location.pathname);
@@ -203,6 +207,7 @@ async function ler(l,lugar){if(!comArquivo.has(l.id)&&Sinc.tem(l.id)){avisar('Ba
   Leitor.abrir(l,b,{avisar,trechos:id=>trechosDe(id).filter(t=>t.cfi),lugar:(id,d)=>Dados.salvar({id,...d,estado:'',lido:Date.now()}),
     guardarTrecho:async t=>{const d={id:Dados.novoId(),tipo:'trecho',livro:l.id,nota:'',criado:Date.now(),...t};
       try{await Dados.salvar(d);avisar('Trecho salvo',()=>abrirTrecho(Dados.ver(d.id)),'Comentar');return true}catch(e){avisar(motivo(e));return false}},
+    anotar:(p,c)=>abrirTrecho(null,p,c),
     abrirTrecho:cfi=>{const t=trechosDe(l.id).find(x=>x.cfi===cfi);if(t)abrirTrecho(t)},
     fechou:()=>{pintarLuz();pintar();Sinc.logo(1500)}},lugar)}
 $('lerLivro').onclick=()=>ler(livro);

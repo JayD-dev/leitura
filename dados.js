@@ -1,4 +1,6 @@
 'use strict';
+/* O formato vem no começo do id: epub-, pdf- ou cbz- */
+const formatoDe=l=>/^(pdf|cbz)-/.exec(l.id)?.[1]||'epub';
 /* Tudo mora no aparelho, em IndexedDB. Cada item leva a hora da última mudança (mudou).
    Juntar duas cópias é sempre a mesma regra: item por item, vale a mudança mais recente.
    Apagar deixa uma marca (apagado), para o item não voltar por uma cópia antiga. */
@@ -43,7 +45,7 @@ const Dados=(()=>{
   const texto=(v,n)=>typeof v==='string'?v.slice(0,n):'';
   const inteiro=(v,max)=>Number.isInteger(v)&&v>=0&&v<=max?v:0;
   const hora=v=>inteiro(v,Date.now()+864e5);
-  const lugar=v=>typeof v==='string'&&/^epubcfi\([^<>"]{1,1500}\)$/.test(v)?v:'';
+  const lugar=v=>typeof v==='string'&&/^(epubcfi\([^<>"]{1,1500}\)|pg:\d{1,5}(\|[\d.,;]{1,3000})?)$/.test(v)?v:'';
   function limpar(i){
     if(!i||typeof i.id!=='string'||!/^[\w-]{1,80}$/.test(i.id)||!['livro','trecho','capa'].includes(i.tipo))return null;
     const b={id:i.id,tipo:i.tipo,mudou:hora(i.mudou),apagado:i.apagado===true};

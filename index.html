@@ -53,10 +53,10 @@
 <section id="estante" hidden>
   <div class="topo"><a class="link botao" id="voltar" href="#">Voltar ao livro</a><button class="link luz" type="button"></button></div>
   <h1 tabindex="-1">Estante</h1>
-  <p class="vazio" id="semLivro">Traga um EPUB para ler aqui ou registre o livro de papel que está com você.</p>
+  <p class="vazio" id="semLivro">Traga um EPUB, PDF ou quadrinho para ler aqui, ou registre o livro de papel que está com você.</p>
   <ul id="livros"></ul>
-  <div class="acoes duas"><button class="cheio" id="importar" type="button">Importar EPUB</button><button class="vazado" id="novoLivro" type="button">Adicionar livro físico</button></div>
-  <input type="file" id="arquivoLivro" accept=".epub,application/epub+zip" multiple hidden>
+  <div class="acoes duas"><button class="cheio" id="importar" type="button">Importar livro ou quadrinho</button><button class="vazado" id="novoLivro" type="button">Adicionar livro físico</button></div>
+  <input type="file" id="arquivoLivro" accept=".epub,.pdf,.cbz,.cbr,application/epub+zip,application/pdf" multiple hidden>
   <section class="copia" aria-labelledby="ts">
     <h2 id="ts">Entre aparelhos</h2>
     <p id="sincDiz" role="status"></p>
@@ -109,7 +109,7 @@
   <div class="barra alto" id="barraAlto" hidden><button type="button" class="link" id="fecharLeitor">Fechar</button><span id="lvNome"></span><button type="button" class="link" id="abrirAjustes" aria-label="Letra, papel e luz">Aa</button></div>
   <div class="barra baixo" id="barraBaixo" hidden>
     <input type="range" id="andamento" min="0" max="1000" step="1" aria-label="Posição no livro">
-    <div><button type="button" class="link" id="abrirCapitulos">Capítulos</button><span id="lvOnde"></span></div></div>
+    <div><button type="button" class="link" id="abrirCapitulos">Capítulos</button><button type="button" class="link" id="anotarPagina" hidden>Guardar trecho</button><button type="button" class="link" id="telaCheia" hidden>Tela cheia</button><span id="lvOnde"></span></div></div>
   <div id="marcar" hidden><button type="button" class="cheio">Guardar trecho</button></div>
 </section>
 <dialog id="dOpcoes" aria-labelledby="dop"><div class="ajustes">
@@ -153,10 +153,11 @@
   <div class="linha"><button type="button" class="link" data-fechar>Fechar</button><button class="cheio">Testar e ligar</button></div>
 </form></dialog>
 <dialog id="dAjustes" aria-labelledby="da"><div class="ajustes">
-  <h2 id="da">Letra, papel e luz</h2>
-  <div class="opcao"><span id="ajT">Tamanho</span><div class="passo" role="group" aria-labelledby="ajT"><button type="button" id="menor" aria-label="Diminuir">A−</button><b id="tamanho"></b><button type="button" id="maior" aria-label="Aumentar">A+</button></div></div>
-  <fieldset data-ajuste="papel"><legend>Papel</legend><label><input type="radio" name="papel" value="auto">Igual ao app</label><label><input type="radio" name="papel" value="branco">Branco</label><label><input type="radio" name="papel" value="polen">Pólen</label><label><input type="radio" name="papel" value="sepia">Sépia</label><label><input type="radio" name="papel" value="noite">Noite</label></fieldset>
-  <fieldset data-ajuste="letra"><legend>Letra</legend><label><input type="radio" name="letra" value="literata">De livro</label><label><input type="radio" name="letra" value="atkinson">Mais legível</label><label><input type="radio" name="letra" value="original">Original do livro</label></fieldset>
+  <h2 id="da">Aparência</h2>
+  <div class="opcao so-epub"><span id="ajT">Tamanho</span><div class="passo" role="group" aria-labelledby="ajT"><button type="button" id="menor" aria-label="Diminuir">A−</button><b id="tamanho"></b><button type="button" id="maior" aria-label="Aumentar">A+</button></div></div>
+  <fieldset data-ajuste="papel" class="nao-cbz"><legend>Papel</legend><label><input type="radio" name="papel" value="auto">Igual ao app</label><label><input type="radio" name="papel" value="branco">Branco</label><label><input type="radio" name="papel" value="polen">Pólen</label><label><input type="radio" name="papel" value="sepia">Sépia</label><label><input type="radio" name="papel" value="noite">Noite</label></fieldset>
+  <fieldset data-ajuste="letra" class="so-epub"><legend>Letra</legend><label><input type="radio" name="letra" value="literata">De livro</label><label><input type="radio" name="letra" value="atkinson">Mais legível</label><label><input type="radio" name="letra" value="original">Original do livro</label></fieldset>
+  <fieldset data-ajuste="dupla" class="nao-epub"><legend>Com a tela deitada</legend><label><input type="radio" name="dupla" value="duas">Duas páginas</label><label><input type="radio" name="dupla" value="uma">Uma página</label></fieldset>
   <fieldset data-ajuste="virar"><legend>Ao tocar para virar</legend><label><input type="radio" name="virar" value="folha">Folha virando</label><label><input type="radio" name="virar" value="desliza">Deslizar</label><label><input type="radio" name="virar" value="direto">Sem efeito</label></fieldset>
   <label for="brilho" class="opcao"><span>Luz</span><input type="range" id="brilho" min="30" max="100" step="5"></label>
   <button type="button" class="cheio" data-fechar>Pronto</button>
@@ -167,6 +168,7 @@
 <script src="dados.js"></script>
 <script src="catalogo.js"></script>
 <script src="motor.js"></script>
+<script src="paginas.js"></script>
 <script src="leitor.js"></script>
 <script src="sinc.js"></script>
 <script src="app.js"></script>

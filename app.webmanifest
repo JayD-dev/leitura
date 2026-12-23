@@ -28,7 +28,7 @@
    "purpose": "maskable"
   }
  ],
- "description": "Leitor de EPUB e diário de leitura que mora no aparelho.",
+ "description": "Leitor de livros e quadrinhos e diário de leitura que mora no aparelho.",
  "share_target": {
   "action": "./compartilhar",
   "method": "POST",
@@ -39,7 +39,17 @@
      "name": "livros",
      "accept": [
       "application/epub+zip",
-      ".epub"
+      ".epub",
+      "application/pdf",
+      ".pdf",
+      "application/vnd.comicbook+zip",
+      "application/x-cbz",
+      ".cbz",
+      "application/vnd.comicbook-rar",
+      "application/x-cbr",
+      ".cbr",
+      "application/zip",
+      "application/octet-stream"
      ]
     }
    ]

@@ -51,7 +51,7 @@ const Sinc=(()=>{
     for(const[ch,tam]of[...remoto]){const[t,id,m]=ch.split(':');if(t!=='capa'||!Dados.ver(id))continue;const mudou=Number(m),a=Dados.bruto('capa-'+id);if(a&&a.mudou>=mudou)continue;
       const b=tam<4e6?await descer(ch):null;if(b&&await Dados.receber([{id:'capa-'+id,tipo:'capa',mudou,bytes:b}])){const mp=L.ler('mapa',{});mp['capa-'+id]=mudou;L.por('mapa',mp);g.chegou()}}
     for(const l of Dados.vivos('livro').filter(l=>l.epub).sort((a,b)=>(b.aberto||0)-(a.aberto||0))){const ch='livro:'+l.id;
-      if(meus.has(l.id)&&!remoto.has(ch)){dizer('indo','Enviando “'+l.titulo+'”…');const b=await Dados.lerArquivo(l.id);if(b)await subir(ch,nomeDe(l.id)+'.epub','application/epub+zip',b)}
+      if(meus.has(l.id)&&!remoto.has(ch)){dizer('indo','Enviando “'+l.titulo+'”…');const b=await Dados.lerArquivo(l.id);if(b)await subir(ch,nomeDe(l.id)+'.'+formatoDe(l),{epub:'application/epub+zip',pdf:'application/pdf',cbz:'application/vnd.comicbook+zip'}[formatoDe(l)],b)}
       else if(!meus.has(l.id)&&remoto.has(ch)&&remoto.get(ch)<=GRANDE)await baixarLivro(l.id)}
     L.por('quando',Date.now());dizer('certo')}
   const nomeDe=id=>(Dados.ver(id)?.titulo||'livro').replace(/[\\/:*?"<>|\n\r]+/g,' ').trim().slice(0,120);
