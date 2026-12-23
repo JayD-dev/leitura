@@ -47,7 +47,7 @@ function pintarLeitura(){
   $('sinopse').textContent=livro.sinopse||'Sem sinopse ainda.';
   desenharMiolo();
   const tem=comArquivo.has(livro.id);$('lerLivro').hidden=!livro.epub;$('abrirPagina').hidden=$('abrirTrecho').hidden=livro.epub===true;
-  $('lerLivro').textContent=!tem?'Trazer o EPUB para este aparelho':livro.pagina>=livro.total?'Abrir o livro':livro.cfi?'Continuar lendo':'Começar a ler';
+  $('lerLivro').textContent=!tem?(Sinc.tem(livro.id)?'Baixar do Drive':'Trazer o EPUB para este aparelho'):livro.pagina>=livro.total?'Abrir o livro':livro.cfi?'Continuar lendo':'Começar a ler';
   $('completar').hidden=!!(u&&livro.sinopse)||completando.has(livro.id);
   const ts=trechosDe(livro.id);
   $('semTrecho').hidden=ts.length>0;$('baixar').hidden=!ts.length;
@@ -74,8 +74,8 @@ function pintarEstante(ls){
     b.onclick=n.onclick=async()=>{try{await Dados.salvar({id:l.id,aberto:Date.now()});todos=false;location.hash=''}catch(er){avisar(motivo(er))}};
     li.append(b,r);return li}));
   const c=Number(lembrar.ler('copia'));
-  $('ultimaCopia').textContent=c?'Última cópia: '+dataCurta(c)+'.':'Seus livros estão só neste aparelho. Guarde uma cópia de vez em quando, no app Arquivos ou no Drive. Ela leva a estante, as capas e os trechos; os arquivos EPUB você traz de novo.';
-  $('guardarCopia').disabled=!ls.length}
+  $('ultimaCopia').textContent=c?'Última cópia: '+dataCurta(c)+'.':(Sinc.ligado?'':'Seus livros estão só neste aparelho. ')+'Guarde uma cópia de vez em quando, no app Arquivos ou no Drive. Ela leva a estante, as capas e os trechos; os arquivos EPUB você traz de novo.';
+  $('guardarCopia').disabled=!ls.length;pintarSinc()}
 
 function pintar(){
   const ls=Dados.vivos('livro').sort((a,b)=>(b.aberto||0)-(a.aberto||0));livro=ls[0]||null;
@@ -197,13 +197,14 @@ async function receber(){if(!new URLSearchParams(location.search).has('chegou'))
   try{const c=await caches.open('nisaba-chegou'),fs=[];for(const k of await c.keys()){const r=await c.match(k);fs.push(new File([await r.blob()],decodeURIComponent(r.headers.get('x-nome')||'livro.epub')));await c.delete(k)}if(fs.length)await importar(fs)}catch(e){avisar('Não consegui receber o arquivo.')}}
 
 /* Ler */
-async function ler(l,lugar){if(!comArquivo.has(l.id)){$('arquivoLivro').click();return}
+async function ler(l,lugar){if(!comArquivo.has(l.id)&&Sinc.tem(l.id)){avisar('Baixando do Drive…');try{if(await Sinc.baixarLivro(l.id))avisar('Livro pronto para ler');else avisar('O arquivo não está mais no Drive.')}catch(e){avisar(e.message)}return}
+  if(!comArquivo.has(l.id)){$('arquivoLivro').click();return}
   let b;try{b=await Dados.lerArquivo(l.id)}catch{}if(!b){comArquivo.delete(l.id);pintar();avisar('O arquivo deste livro não está neste aparelho.');return}
   Leitor.abrir(l,b,{avisar,trechos:id=>trechosDe(id).filter(t=>t.cfi),lugar:(id,d)=>Dados.salvar({id,...d,estado:'',lido:Date.now()}),
     guardarTrecho:async t=>{const d={id:Dados.novoId(),tipo:'trecho',livro:l.id,nota:'',criado:Date.now(),...t};
       try{await Dados.salvar(d);avisar('Trecho salvo',()=>abrirTrecho(Dados.ver(d.id)),'Comentar');return true}catch(e){avisar(motivo(e));return false}},
     abrirTrecho:cfi=>{const t=trechosDe(l.id).find(x=>x.cfi===cfi);if(t)abrirTrecho(t)},
-    fechou:()=>{pintarLuz();pintar()}},lugar)}
+    fechou:()=>{pintarLuz();pintar();Sinc.logo(1500)}},lugar)}
 $('lerLivro').onclick=()=>ler(livro);
 
 /* Capa: reduz a foto e guarda no aparelho */
@@ -236,7 +237,31 @@ if('serviceWorker'in navigator){let trocando=false;
     oferecer();r.addEventListener('updatefound',()=>r.installing?.addEventListener('statechange',oferecer))}).catch(()=>{});
   navigator.serviceWorker.addEventListener('controllerchange',()=>{if(trocando)location.reload()})}
 
+/* Sincronização entre aparelhos */
+function pintarSinc(){const l=Sinc.ligado,e=Sinc.estado;$('sincNao').hidden=l;$('sincSim').hidden=!l;$('sincAgora').disabled=e.fase==='indo';
+  $('sincDiz').textContent=!l?'Ligue ao seu Google Drive para ter os mesmos livros, a página e os trechos no celular e no tablet. É opcional.':e.fase==='indo'||e.fase==='erro'||e.fase==='espera'?e.texto:Sinc.quando?'Tudo em dia. Última vez: '+dataCurta(Sinc.quando)+'.':'Ligado.'}
+$('temCodigo').onclick=()=>{$('txCodigo').value='';mostrar($('dCodigo'));$('txCodigo').focus()};
+$('criarPonte').onclick=()=>mostrar($('dPonte'));
+$('fCodigo').onsubmit=async e=>{e.preventDefault();if(await enviar(e.target,()=>Sinc.ligarPorCodigo($('txCodigo').value))){$('txCodigo').value='';avisar('Ligado. Trazendo seus livros…')}};
+$('fPonte').onsubmit=async e=>{e.preventDefault();if(await enviar(e.target,()=>Sinc.ligar($('txUrl').value)))avisar('Ligado ao seu Google Drive')};
+const copiar=async(t,ok)=>{try{await navigator.clipboard.writeText(await t);avisar(ok)}catch{avisar('Não consegui copiar. Tente de novo.')}};
+let ponte='',manifesto='';
+Promise.all([Sinc.textoPonte(),Sinc.textoManifesto()]).then(([a,b])=>{ponte=a;manifesto=b}).catch(()=>{});
+const marcarCopiado=(b,t)=>{const a=b.textContent;b.textContent=t;setTimeout(()=>b.textContent=a,2500)};
+$('copiarPonte').onclick=e=>{copiar(ponte,'Código copiado');marcarCopiado(e.target,'Copiado')};
+$('copiarManifesto').onclick=e=>{copiar(manifesto,'Manifesto copiado');marcarCopiado(e.target,'Copiado')};
+$('outroAparelho').onclick=()=>$('dOutro').showModal();
+$('copiarCodigo').onclick=e=>{copiar(Sinc.codigo(),'Código copiado');marcarCopiado(e.target,'Copiado')};
+$('sincAgora').onclick=()=>Sinc.agora();
+$('sincDesligar').onclick=()=>{Sinc.desligar();pintar();avisar('Desligado. Seus livros continuam neste aparelho.')};
+Dados.aoMudar=()=>Sinc.logo();
+const redesenhar=()=>{if(!Leitor.aberto&&!document.querySelector('dialog[open]'))pintar()};
+document.querySelectorAll('dialog').forEach(d=>d.addEventListener('close',redesenhar));
+
 const recarregar=()=>Dados.carregar().then(async()=>{comArquivo=new Set(await Dados.idsArquivos())}).then(pintar);
 document.addEventListener('visibilitychange',()=>{if(!document.hidden&&!document.querySelector('dialog[open]')&&!Leitor.aberto)recarregar().catch(()=>{})});
-recarregar().then(()=>{for(const id of comArquivo)if(!Dados.ver(id))Dados.tirarArquivo(id).catch(()=>{});return receber()}).catch(()=>{$('estante').hidden=false;$('novoLivro').disabled=$('importar').disabled=true;$('semLivro').textContent='Não consegui abrir os dados neste navegador. Se estiver em aba anônima, abra em uma aba normal.'});
+recarregar().then(()=>{for(const id of comArquivo)if(!Dados.ver(id))Dados.tirarArquivo(id).catch(()=>{});Sinc.iniciar({lendo:()=>Leitor.aberto,mudou:()=>{if(telaAtual==='estante')pintarSinc()},
+    chegou:id=>{if(id)comArquivo.add(id);redesenhar()},
+    lugar:i=>{if(Leitor.livroId===i.id&&i.lido>Leitor.lidoAoAbrir&&i.cfi!==Leitor.cfi)avisar(`No outro aparelho você parou na página ${Number(i.pagina)}`,()=>Leitor.ir(i.cfi),'Ir para lá')}});
+  return receber()}).catch(()=>{$('estante').hidden=false;$('novoLivro').disabled=$('importar').disabled=true;$('semLivro').textContent='Não consegui abrir os dados neste navegador. Se estiver em aba anônima, abra em uma aba normal.'});
 }

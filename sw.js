@@ -1,7 +1,7 @@
 /* Guarda o app inteiro no aparelho. Mude VERSAO a cada atualização. */
-const VERSAO='3';
+const VERSAO='4';
 const CAIXA='minha-leitura-app-'+VERSAO;
-const ARQUIVOS=['./','index.html','estilo.css','dados.js','catalogo.js','motor.js','leitor.js','app.js','app.webmanifest','literata.woff2','atkinson-400.woff2','atkinson-700.woff2','icone-180.png','icone-192.png','icone-512.png'];
+const ARQUIVOS=['./','index.html','estilo.css','dados.js','catalogo.js','motor.js','leitor.js','sinc.js','ponte.txt','ponte-manifesto.txt','app.js','app.webmanifest','literata.woff2','atkinson-400.woff2','atkinson-700.woff2','icone-180.png','icone-192.png','icone-512.png'];
 addEventListener('install',e=>e.waitUntil(caches.open(CAIXA).then(c=>c.addAll(ARQUIVOS.map(a=>new Request(a,{cache:'reload'}))))));
 addEventListener('activate',e=>e.waitUntil((async()=>{for(const k of await caches.keys())if(k.startsWith('minha-leitura-app-')&&k!==CAIXA)await caches.delete(k);await clients.claim()})()));
 addEventListener('message',e=>{if(e.data==='trocar')skipWaiting()});

@@ -1,0 +1,135 @@
+/* Ponte da Nisaba: guarda sua biblioteca na pasta "Nisaba" do seu Google Drive.
+   Só responde a quem tem a chave abaixo. Não mostre este código a ninguém. */
+const CHAVE = '__CHAVE__';
+const API = 'https://www.googleapis.com/drive/v3/files';
+const ENVIO = 'https://www.googleapis.com/upload/drive/v3/files';
+
+function doGet() { return ContentService.createTextOutput('A ponte da Nisaba esta no ar.'); }
+
+function doPost(e) {
+  let r;
+  try {
+    const p = JSON.parse(e.postData.contents);
+    const acoes = { oi: oi, trocar: trocar, inicio: inicio, parte: parte, baixar: baixar };
+    if (p.k !== CHAVE) r = { erro: 'chave' };
+    else if (!acoes[p.a]) r = { erro: 'versao' };
+    else r = acoes[p.a](p);
+  } catch (x) { r = { erro: 'falha', detalhe: String(x).slice(0, 300) }; }
+  return ContentService.createTextOutput(JSON.stringify(r)).setMimeType(ContentService.MimeType.JSON);
+}
+
+function pedir(url, o) {
+  o = o || {};
+  o.muteHttpExceptions = true;
+  o.headers = Object.assign({ Authorization: 'Bearer ' + ScriptApp.getOAuthToken() }, o.headers);
+  return UrlFetchApp.fetch(url, o);
+}
+function certo(r) {
+  if (r.getResponseCode() >= 300) throw new Error('Drive ' + r.getResponseCode() + ' ' + r.getContentText().slice(0, 200));
+  return r;
+}
+const memoria = () => PropertiesService.getScriptProperties();
+function sozinho(f) {
+  const l = LockService.getScriptLock();
+  l.waitLock(25000);
+  try { return f(); } finally { l.releaseLock(); }
+}
+
+function criar(corpo) {
+  return JSON.parse(certo(pedir(API + '?fields=id', { method: 'post', contentType: 'application/json', payload: JSON.stringify(corpo) })).getContentText()).id;
+}
+function pasta() {
+  const id = memoria().getProperty('PASTA');
+  if (id) {
+    const r = pedir(API + '/' + id + '?fields=trashed');
+    if (r.getResponseCode() === 200 && !JSON.parse(r.getContentText()).trashed) return id;
+    if (r.getResponseCode() !== 200 && r.getResponseCode() !== 404) certo(r);
+  }
+  const nova = criar({ name: 'Nisaba', mimeType: 'application/vnd.google-apps.folder' });
+  memoria().setProperty('PASTA', nova);
+  return nova;
+}
+
+function ler() {
+  const id = memoria().getProperty('DADOS');
+  if (id) {
+    const r = pedir(API + '/' + id + '?alt=media');
+    if (r.getResponseCode() === 200) return JSON.parse(r.getContentText('UTF-8'));
+    if (r.getResponseCode() !== 404) certo(r);
+    memoria().deleteProperty('DADOS');
+  }
+  return { serie: Utilities.getUuid(), rev: 0, itens: {}, arquivos: {} };
+}
+function gravar(d) {
+  let id = memoria().getProperty('DADOS');
+  if (!id) {
+    id = criar({ name: 'biblioteca.json', parents: [pasta()], mimeType: 'application/json' });
+    memoria().setProperty('DADOS', id);
+  }
+  certo(pedir(ENVIO + '/' + id + '?uploadType=media&fields=id', { method: 'patch', contentType: 'application/json', payload: Utilities.newBlob(JSON.stringify(d), 'application/json').getBytes() }));
+}
+const lista = d => Object.keys(d.arquivos).map(k => [k, d.arquivos[k].tam]);
+const jogarFora = id => pedir(API + '/' + id, { method: 'patch', contentType: 'application/json', payload: '{"trashed":true}' });
+
+function oi() { return { app: 'nisaba', pasta: !!pasta() }; }
+
+/* Recebe o que mudou no aparelho e devolve o que mudou nos outros. Vale a mudança mais recente. */
+function trocar(p) {
+  return sozinho(() => {
+    const d = ler(), rev = d.rev + 1, meus = {}, lixo = [];
+    let mudou = !d.rev;
+    (p.itens || []).forEach(i => {
+      if (!i || typeof i.id !== 'string' || typeof i.mudou !== 'number') return;
+      const a = d.itens[i.id];
+      if (a && a.mudou > i.mudou) return;
+      meus[i.id] = true;
+      if (a && a.mudou === i.mudou) return;
+      i.rev = rev; d.itens[i.id] = i; mudou = true;
+      if (i.apagado && i.tipo === 'livro') Object.keys(d.arquivos).forEach(k => {
+        if (k === 'livro:' + i.id || k.indexOf('capa:' + i.id + ':') === 0) { lixo.push(d.arquivos[k].id); delete d.arquivos[k]; }
+      });
+    });
+    if (mudou) { d.rev = rev; gravar(d); }
+    lixo.forEach(jogarFora);
+    const desde = p.serie === d.serie ? p.desde || 0 : 0;
+    return { serie: d.serie, rev: d.rev, arquivos: lista(d),
+      itens: Object.keys(d.itens).map(k => d.itens[k]).filter(i => i.rev > desde && !meus[i.id]) };
+  });
+}
+
+/* Livros e capas vão em pedaços, para caber arquivo grande */
+function inicio(p) {
+  const r = certo(pedir(ENVIO + '?uploadType=resumable&fields=id', { method: 'post', contentType: 'application/json; charset=UTF-8',
+    headers: { 'X-Upload-Content-Type': p.tipo }, payload: JSON.stringify({ name: p.nome, parents: [pasta()] }) }));
+  const h = r.getHeaders();
+  CacheService.getScriptCache().put('envio:' + p.chave, h.Location || h.location, 21600);
+  return { ok: true };
+}
+function parte(p) {
+  const url = CacheService.getScriptCache().get('envio:' + p.chave);
+  if (!url) return { erro: 'recomecar' };
+  const b = Utilities.base64Decode(p.dados);
+  const r = pedir(url, { method: 'put', contentType: 'application/octet-stream', payload: b, followRedirects: false,
+    headers: { 'Content-Range': 'bytes ' + p.de + '-' + (p.de + b.length - 1) + '/' + p.tam } });
+  if (r.getResponseCode() === 308) return { ok: true };
+  const id = JSON.parse(certo(r).getContentText()).id;
+  return sozinho(() => {
+    const d = ler(), velhos = [], raiz = p.chave.split(':').slice(0, 2).join(':');
+    Object.keys(d.arquivos).forEach(k => { if (k === raiz || k.indexOf(raiz + ':') === 0) { velhos.push(d.arquivos[k].id); delete d.arquivos[k]; } });
+    d.arquivos[p.chave] = { id: id, tam: p.tam };
+    gravar(d);
+    velhos.forEach(jogarFora);
+    return { ok: true, pronto: true };
+  });
+}
+function baixar(p) {
+  const a = ler().arquivos[p.chave];
+  if (!a) return { erro: 'sumiu' };
+  const r = pedir(API + '/' + a.id + '?alt=media', { headers: { Range: 'bytes=' + p.de + '-' + Math.min(a.tam, p.de + p.passo) } });
+  if (r.getResponseCode() === 404) {
+    sozinho(() => { const d = ler(); delete d.arquivos[p.chave]; gravar(d); });
+    return { erro: 'sumiu' };
+  }
+  const b = certo(r).getContent();
+  return { tam: a.tam, dados: Utilities.base64Encode(b.length > p.passo ? b.slice(0, p.passo) : b) };
+}

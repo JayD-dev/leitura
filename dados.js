@@ -29,8 +29,9 @@ const Dados=(()=>{
     await new Promise((ok,ruim)=>{tx.oncomplete=ok;tx.onabort=tx.onerror=()=>ruim(tx.error||Error('gravação'))});
     lista.forEach(i=>itens.set(i.id,i))}
   const agora=antes=>Math.max(Date.now(),(antes||0)+1);
-  const salvar=(...novos)=>gravar(novos.map(n=>{const a=itens.get(n.id);return{...a,...n,apagado:false,mudou:agora(a?.mudou)}}));
-  const apagar=(...ids)=>gravar(ids.map(id=>itens.get(id)).filter(Boolean).map(({id,tipo,mudou})=>({id,tipo,apagado:true,mudou:agora(mudou)})));
+  let avisarMudanca=()=>{};
+  const salvar=(...novos)=>gravar(novos.map(n=>{const a=itens.get(n.id);return{...a,...n,apagado:false,mudou:agora(a?.mudou)}})).then(()=>avisarMudanca());
+  const apagar=(...ids)=>gravar(ids.map(id=>itens.get(id)).filter(Boolean).map(({id,tipo,mudou})=>({id,tipo,apagado:true,mudou:agora(mudou)}))).then(()=>avisarMudanca());
   const vivos=t=>[...itens.values()].filter(i=>i.tipo===t&&!i.apagado);
   const ver=id=>{const i=itens.get(id);return i&&!i.apagado?i:null};
 
@@ -51,15 +52,18 @@ const Dados=(()=>{
       return{...b,titulo:texto(i.titulo,300),autora:texto(i.autora,200),sinopse:texto(i.sinopse,5000),total,pagina:Math.min(total,inteiro(i.pagina,99999)),aberto:hora(i.aberto),lido:hora(i.lido),criado:hora(i.criado),epub:i.epub===true,estado:['','naolido','lendo','lido','parei'].includes(i.estado)?i.estado:'',cfi:lugar(i.cfi)}}
     if(i.tipo==='trecho'){if(!texto(i.texto,20000)||typeof i.livro!=='string')return null;
       return{...b,livro:texto(i.livro,80),texto:texto(i.texto,20000),nota:texto(i.nota,5000),pagina:inteiro(i.pagina,99999)||null,cfi:lugar(i.cfi),criado:hora(i.criado)}}
-    try{const bytes=typeof i.bytes==='string'?deTexto(i.bytes):null;return bytes&&bytes.byteLength<4e6?{...b,bytes}:null}catch{return null}}
+    try{const bytes=typeof i.bytes==='string'?deTexto(i.bytes):i.bytes instanceof ArrayBuffer?i.bytes:null;return bytes&&bytes.byteLength<4e6?{...b,bytes}:null}catch{return null}}
   async function juntar(json){
     let c;try{c=JSON.parse(json)}catch{}
     if(c?.app!=='minha-leitura'||!Array.isArray(c.itens))throw RangeError('Este arquivo não é uma cópia deste app.');
     if(c.versao>1)throw RangeError('Esta cópia é de uma versão mais nova. Atualize o app primeiro.');
+    const n=await receber(c.itens);if(n)avisarMudanca();return n}
+  /* Vale sempre a mudança mais recente de cada item */
+  async function receber(lista){
     const novos=new Map();
-    c.itens.map(limpar).forEach(i=>{if(i&&i.mudou>Math.max(itens.get(i.id)?.mudou??-1,novos.get(i.id)?.mudou??-1))novos.set(i.id,i)});
+    lista.map(limpar).forEach(i=>{if(i&&i.mudou>Math.max(itens.get(i.id)?.mudou??-1,novos.get(i.id)?.mudou??-1))novos.set(i.id,i)});
     if(novos.size)await gravar([...novos.values()]);
     return novos.size}
   const novoId=()=>crypto.randomUUID?crypto.randomUUID():Date.now().toString(36)+'-'+Math.random().toString(36).slice(2);
-  return{guardarArquivo,lerArquivo,idsArquivos,tirarArquivo,carregar,salvar,apagar,vivos,ver,exportar,juntar,novoId}
+  return{receber,bruto:id=>itens.get(id),brutos:()=>[...itens.values()],set aoMudar(f){avisarMudanca=f},guardarArquivo,lerArquivo,idsArquivos,tirarArquivo,carregar,salvar,apagar,vivos,ver,exportar,juntar,novoId}
 })();

@@ -114,5 +114,5 @@ img,svg{max-width:100%}
   $('menor').onclick=()=>{lembrar.por('tam',Math.max(70,aj.tam-10));vestir()};$('maior').onclick=()=>{lembrar.por('tam',Math.min(220,aj.tam+10));vestir()};
   $('brilho').oninput=()=>{lembrar.por('brilho',$('brilho').value);vestir()};
   $('abrirCapitulos').onclick=()=>{document.querySelectorAll('#capitulos button').forEach(b=>{if(String(ultimo?.capitulo?.id)===b.dataset.id)b.setAttribute('aria-current','true');else b.removeAttribute('aria-current')});$('dCapitulos').showModal();$('capitulos').querySelector('[aria-current]')?.scrollIntoView({block:'center'})};
-  return{examinar,abrir,fechar,tirarMarca,pintarMarca,vestir,get aberto(){return!$('leitor').hidden}}
+  return{get livroId(){return livro?.id||null},get lidoAoAbrir(){return livro?.lido||0},get cfi(){return ultimo?.cfi||''},ir:c=>vista?.goTo(c),examinar,abrir,fechar,tirarMarca,pintarMarca,vestir,get aberto(){return!$('leitor').hidden}}
 })();

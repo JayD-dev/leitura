@@ -3,8 +3,8 @@
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
-<!-- O app só fala com ele mesmo e com dois catálogos de livros, para buscar capa e sinopse. Só o título e o autor vão na busca. -->
-<meta http-equiv="Content-Security-Policy" content="default-src 'none';script-src 'self';style-src 'self' 'unsafe-inline' blob:;font-src 'self' blob: data:;img-src 'self' blob: data: https://*.mzstatic.com;connect-src 'self' https://itunes.apple.com https://*.mzstatic.com https://openlibrary.org;frame-src blob:;media-src blob:;manifest-src 'self';worker-src 'self';base-uri 'none';form-action 'none'">
+<!-- O app só fala com ele mesmo e com dois catálogos de livros, para buscar capa e sinopse. Só o título e o autor vão na busca. Se você ligar a sincronização, ele fala também com a sua própria ponte no Google. -->
+<meta http-equiv="Content-Security-Policy" content="default-src 'none';script-src 'self';style-src 'self' 'unsafe-inline' blob:;font-src 'self' blob: data:;img-src 'self' blob: data: https://*.mzstatic.com;connect-src 'self' https://script.google.com https://script.googleusercontent.com https://itunes.apple.com https://*.mzstatic.com https://openlibrary.org;frame-src blob:;media-src blob:;manifest-src 'self';worker-src 'self';base-uri 'none';form-action 'none'">
 <meta name="robots" content="noindex">
 <meta name="referrer" content="no-referrer">
 <title>Nisaba</title>
@@ -57,13 +57,19 @@
   <ul id="livros"></ul>
   <div class="acoes duas"><button class="cheio" id="importar" type="button">Importar EPUB</button><button class="vazado" id="novoLivro" type="button">Adicionar livro físico</button></div>
   <input type="file" id="arquivoLivro" accept=".epub,application/epub+zip" multiple hidden>
+  <section class="copia" aria-labelledby="ts">
+    <h2 id="ts">Entre aparelhos</h2>
+    <p id="sincDiz" role="status"></p>
+    <div id="sincNao"><button class="link" id="temCodigo" type="button">Já tenho o código</button><button class="link" id="criarPonte" type="button">Ligar pela primeira vez</button></div>
+    <div id="sincSim" hidden><button class="link" id="sincAgora" type="button">Sincronizar agora</button><button class="link" id="outroAparelho" type="button">Ligar outro aparelho</button><button class="link" id="sincDesligar" type="button">Desligar aqui</button></div>
+  </section>
   <section class="copia" aria-labelledby="tc">
     <h2 id="tc">Cópia de segurança</h2>
     <p id="ultimaCopia"></p>
     <div><button class="link" id="guardarCopia" type="button">Guardar cópia</button><button class="link" id="trazerCopia" type="button">Trazer uma cópia</button></div>
     <input type="file" id="arquivoCopia" accept=".json,application/json" hidden>
   </section>
-  <p class="lema">Sem internet. Sem conta. Só sua biblioteca.</p>
+  <p class="lema">Funciona sem internet e sem conta.</p>
 </section>
 
 <dialog id="dPagina" aria-labelledby="dp"><form id="fPagina" novalidate>
@@ -119,6 +125,33 @@
   <button type="button" class="cheio" id="repNao">Não adicionar</button>
   <button type="button" class="link" id="repSim">Adicionar mesmo assim</button>
 </div></dialog>
+<dialog id="dCodigo" aria-labelledby="dcd"><form id="fCodigo" class="ajustes" novalidate>
+  <h2 id="dcd">Ligar este aparelho</h2>
+  <p>No aparelho que já está ligado, abra a Estante, toque em Ligar outro aparelho e copie o código. Depois cole aqui.</p>
+  <label for="txCodigo">Código<textarea id="txCodigo" rows="4" autocomplete="off" autocapitalize="off" spellcheck="false"></textarea></label>
+  <p class="erro" role="alert"></p>
+  <div class="linha"><button type="button" class="link" data-fechar>Cancelar</button><button class="cheio">Ligar</button></div>
+</form></dialog>
+<dialog id="dOutro" aria-labelledby="dou"><div class="ajustes">
+  <h2 id="dou">Ligar outro aparelho</h2>
+  <p>Instale o app no outro aparelho, abra a Estante e toque em Já tenho o código.</p>
+  <p><b>Este código abre sua biblioteca inteira.</b> Mande só para você mesma e apague a mensagem depois.</p>
+  <button type="button" class="cheio" id="copiarCodigo">Copiar código</button>
+  <button type="button" class="link" data-fechar>Fechar</button>
+</div></dialog>
+<dialog id="dPonte" aria-labelledby="dpo"><form id="fPonte" class="ajustes" novalidate>
+  <h2 id="dpo">Ligar pela primeira vez</h2>
+  <p>Você faz isto uma vez só, de preferência no computador. A ponte fica na sua conta do Google e só mexe na pasta Nisaba do seu Drive.</p>
+  <ol class="passos">
+    <li>Abra <a href="https://script.google.com/home/projects/create" target="_blank" rel="noopener">um projeto novo no Google Apps Script</a>. Apague o que estiver escrito em Código.gs e cole o código. <button type="button" class="vazado" id="copiarPonte">Copiar código da ponte</button></li>
+    <li>Na engrenagem à esquerda, marque Mostrar arquivo de manifesto “appsscript.json” no editor.</li>
+    <li>Volte ao editor, abra appsscript.json, apague tudo e cole o manifesto. Salve com Ctrl + S. <button type="button" class="vazado" id="copiarManifesto">Copiar manifesto</button></li>
+    <li>Clique em Implantar, Nova implantação. Na engrenagem, escolha App da Web. Confira: executar como Eu; quem pode acessar, Qualquer pessoa. Clique em Implantar e autorize com a sua conta.</li>
+    <li>Copie o URL do app da Web e cole aqui.<label for="txUrl"><span class="sr">URL do app da Web</span><input id="txUrl" type="url" autocomplete="off" placeholder="https://script.google.com/macros/s/…/exec"></label></li>
+  </ol>
+  <p class="erro" role="alert"></p>
+  <div class="linha"><button type="button" class="link" data-fechar>Fechar</button><button class="cheio">Testar e ligar</button></div>
+</form></dialog>
 <dialog id="dAjustes" aria-labelledby="da"><div class="ajustes">
   <h2 id="da">Letra, papel e luz</h2>
   <div class="opcao"><span id="ajT">Tamanho</span><div class="passo" role="group" aria-labelledby="ajT"><button type="button" id="menor" aria-label="Diminuir">A−</button><b id="tamanho"></b><button type="button" id="maior" aria-label="Aumentar">A+</button></div></div>
@@ -135,6 +168,7 @@
 <script src="catalogo.js"></script>
 <script src="motor.js"></script>
 <script src="leitor.js"></script>
+<script src="sinc.js"></script>
 <script src="app.js"></script>
 </body>
 </html>
