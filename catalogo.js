@@ -17,5 +17,5 @@ const Catalogo=(()=>{
     const a=(r.docs||[]).find(d=>d.number_of_pages_median&&mesmo({titulo:d.title,autora:(d.author_name||[]).join(' ')},l));return a?a.number_of_pages_median:0}catch{return 0}}
   async function baixarCapa(url){if(!url)return null;const r=await fetch(url,{signal:AbortSignal.timeout(15000),credentials:'omit'});return r.ok?r.blob():null}
   async function achar(l){let r=(await buscar(l.titulo,l.autora)).find(x=>mesmo(l,x));if(!r&&l.autora)r=(await buscar(l.titulo)).find(x=>mesmo(l,x));return r||null}
-  return{buscar,achar,paginas,baixarCapa,semHtml}
+  return{mesmo,buscar,achar,paginas,baixarCapa,semHtml}
 })();

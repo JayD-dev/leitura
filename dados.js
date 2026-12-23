@@ -48,7 +48,7 @@ const Dados=(()=>{
     const b={id:i.id,tipo:i.tipo,mudou:hora(i.mudou),apagado:i.apagado===true};
     if(b.apagado)return b;
     if(i.tipo==='livro'){const total=inteiro(i.total,99999);if(!texto(i.titulo,300).trim()||!total)return null;
-      return{...b,titulo:texto(i.titulo,300),autora:texto(i.autora,200),sinopse:texto(i.sinopse,5000),total,pagina:Math.min(total,inteiro(i.pagina,99999)),aberto:hora(i.aberto),lido:hora(i.lido),criado:hora(i.criado),epub:i.epub===true,cfi:lugar(i.cfi)}}
+      return{...b,titulo:texto(i.titulo,300),autora:texto(i.autora,200),sinopse:texto(i.sinopse,5000),total,pagina:Math.min(total,inteiro(i.pagina,99999)),aberto:hora(i.aberto),lido:hora(i.lido),criado:hora(i.criado),epub:i.epub===true,estado:['','naolido','lendo','lido','parei'].includes(i.estado)?i.estado:'',cfi:lugar(i.cfi)}}
     if(i.tipo==='trecho'){if(!texto(i.texto,20000)||typeof i.livro!=='string')return null;
       return{...b,livro:texto(i.livro,80),texto:texto(i.texto,20000),nota:texto(i.nota,5000),pagina:inteiro(i.pagina,99999)||null,cfi:lugar(i.cfi),criado:hora(i.criado)}}
     try{const bytes=typeof i.bytes==='string'?deTexto(i.bytes):null;return bytes&&bytes.byteLength<4e6?{...b,bytes}:null}catch{return null}}

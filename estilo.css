@@ -150,3 +150,12 @@ fieldset input{position:absolute;opacity:0;width:1px!important;min-height:0!impo
 #aviso{z-index:9}
 .passo{flex:none}
 @media(hover:none){#folha{cursor:pointer;-webkit-tap-highlight-color:transparent}}
+#livros li{position:relative}
+.selo{position:absolute;left:0;bottom:10px;padding:3px 10px 3px 8px;font:700 14px/1.4 "Atkinson Hyperlegible",system-ui,sans-serif;background:#f8f1d6;color:#1f2c4d;border-radius:0 4px 4px 0;box-shadow:0 1px 4px #0006}
+.selo.lido{background:#b92d5f;color:#fff}
+.selo.parei{background:#d9d2bd;color:#46412f}
+#livros .rodape{display:grid;grid-template-columns:1fr 44px;align-items:start;margin-top:10px}
+#livros .rodape button:first-child{min-height:0}
+#livros .rodape strong{margin:4px 0 0}
+#livros .mais{display:grid;place-items:center;text-align:center;font-size:24px;line-height:1;min-height:44px}
+.perigo{color:light-dark(#a3123f,#ff9dbb);box-shadow:inset 0 0 0 2px currentColor}

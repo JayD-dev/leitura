@@ -1,5 +1,5 @@
 /* Guarda o app inteiro no aparelho. Mude VERSAO a cada atualização. */
-const VERSAO='2';
+const VERSAO='3';
 const CAIXA='minha-leitura-app-'+VERSAO;
 const ARQUIVOS=['./','index.html','estilo.css','dados.js','catalogo.js','motor.js','leitor.js','app.js','app.webmanifest','literata.woff2','atkinson-400.woff2','atkinson-700.woff2','icone-180.png','icone-192.png','icone-512.png'];
 addEventListener('install',e=>e.waitUntil(caches.open(CAIXA).then(c=>c.addAll(ARQUIVOS.map(a=>new Request(a,{cache:'reload'}))))));

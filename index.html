@@ -106,6 +106,19 @@
     <div><button type="button" class="link" id="abrirCapitulos">Capítulos</button><span id="lvOnde"></span></div></div>
   <div id="marcar" hidden><button type="button" class="cheio">Guardar trecho</button></div>
 </section>
+<dialog id="dOpcoes" aria-labelledby="dop"><div class="ajustes">
+  <h2 id="dop"></h2>
+  <fieldset id="opEstado"><legend>Este livro está</legend><label><input type="radio" name="estado" value="naolido">Não lido</label><label><input type="radio" name="estado" value="lendo">Lendo</label><label><input type="radio" name="estado" value="lido">Lido</label><label><input type="radio" name="estado" value="parei">Parei de ler</label></fieldset>
+  <button type="button" class="vazado" id="opEditar">Editar livro</button>
+  <button type="button" class="vazado perigo" id="opExcluir"></button>
+  <p class="erro" role="alert"></p>
+  <button type="button" class="link" data-fechar>Fechar</button>
+</div></dialog>
+<dialog id="dRepetido" aria-labelledby="dr"><div class="ajustes">
+  <h2 id="dr">Este livro já está na estante</h2><p id="repetidoDiz"></p>
+  <button type="button" class="cheio" id="repNao">Não adicionar</button>
+  <button type="button" class="link" id="repSim">Adicionar mesmo assim</button>
+</div></dialog>
 <dialog id="dAjustes" aria-labelledby="da"><div class="ajustes">
   <h2 id="da">Letra, papel e luz</h2>
   <div class="opcao"><span id="ajT">Tamanho</span><div class="passo" role="group" aria-labelledby="ajT"><button type="button" id="menor" aria-label="Diminuir">A−</button><b id="tamanho"></b><button type="button" id="maior" aria-label="Aumentar">A+</button></div></div>
